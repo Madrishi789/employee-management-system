@@ -1,41 +1,263 @@
-<%- include('../partials/header', { title: 'Available Shifts - Burger Store', role: 'employee', active: 'shifts' }) %>
+<%- include('../partials/header', { title: 'Book Shifts', role: 'employee', active: 'shifts', wide: true }) %>
 
-  <h1><span class="emoji">🗓️</span>Available Shifts</h1>
+  <h1>Weekly Shift Availability</h1>
 
   <% if (error) { %><div class="error"><%= error %></div><% } %>
+  <% if (typeof success !== 'undefined' && success) { %><div class="msg"><%= success %></div><% } %>
 
-  <% if (shifts.length === 0) { %>
-    <p class="empty">No available shifts in this period.</p>
+  <% 
+    // Get submission status from controller
+    var canSubmit = typeof submissionStatus !== 'undefined' ? submissionStatus.canSubmit : false;
+    var hasSubmitted = typeof submissionStatus !== 'undefined' ? submissionStatus.hasSubmitted : false;
+    var submissionMessage = typeof submissionStatus !== 'undefined' ? submissionStatus.message : '';
+    var inBookingWindow = typeof submissionStatus !== 'undefined' ? submissionStatus.inBookingWindow : false;
+  %>
+
+  <% if (hasSubmitted) { %>
+    <div style="padding: 1.5rem; background: linear-gradient(135deg, #d4edda, #c3e6cb); border-left: 4px solid #28a745; border-radius: 4px; margin-bottom: 1.5rem;">
+      <h3 style="margin: 0 0 0.5rem 0; color: #155724;">✅ Shifts Submitted Successfully!</h3>
+      <p style="margin: 0; font-size: 1rem; color: #155724;">
+        <%= submissionMessage %><br>
+        <strong>Next booking window opens: Wednesday</strong>
+      </p>
+    </div>
+  <% } else if (!inBookingWindow) { %>
+    <div style="padding: 1.25rem; background: linear-gradient(135deg, #fff3cd, #ffeaa7); border-left: 4px solid #f4a300; border-radius: 4px; margin-bottom: 1.5rem;">
+      <p style="margin: 0; font-size: 1rem; color: #856404;">
+        <strong>Booking Window Closed</strong><br>
+        <%= submissionMessage %>
+      </p>
+    </div>
   <% } else { %>
-    <table>
-      <thead>
-        <tr>
-          <th>Date</th>
-          <th>Start</th>
-          <th>End</th>
-          <th>Location</th>
-          <th>Spots Left</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        <% shifts.forEach(shift => { %>
-          <tr>
-            <td><%= new Date(shift.startTime).toLocaleDateString() %></td>
-            <td><%= new Date(shift.startTime).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) %></td>
-            <td><%= new Date(shift.endTime).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) %></td>
-            <td><%= shift.storeLocation %></td>
-            <td><%= shift.capacity - shift.currentBookings %></td>
-            <td>
-              <form method="POST" action="/employee/book">
-                <input type="hidden" name="shiftId" value="<%= shift.id %>" />
-                <button type="submit">Book</button>
-              </form>
-            </td>
-          </tr>
-        <% }) %>
-      </tbody>
-    </table>
+    <div style="padding: 1.25rem; background: linear-gradient(135deg, #e3f2fd, #bbdefb); border-left: 4px solid #2196F3; border-radius: 4px; margin-bottom: 1.5rem;">
+      <p style="margin: 0; font-size: 1rem; color: #0d47a1;">
+        <strong>📅 Booking Open!</strong><br>
+        <%= submissionMessage %><br>
+        <strong style="color: #f4a300;">Deadline: Saturday 11:59 PM</strong>
+      </p>
+    </div>
   <% } %>
+
+  <p style="color: var(--muted); margin-bottom: 1.5rem;">
+    Select your shift preferences for next week (Monday to Sunday). Choose "No shift" if you're unavailable that day.
+  </p>
+
+  <% if (typeof nextWeekDays !== 'undefined' && nextWeekDays.length > 0 && canSubmit) { %>
+    <form method="POST" action="/employee/book-weekly-shifts" style="margin-bottom: 2rem;">
+      
+      <!-- Shift Reference Legend -->
+      <div style="margin-bottom: 1.5rem; padding: 1rem; background: var(--bg-soft); border-radius: 8px;">
+        <h3 style="margin: 0 0 0.75rem 0; font-size: 0.95rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px;">Shift Times Reference</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem;">
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(135deg, #e0f2e9, #d3ecdf);"></div>
+            <span style="font-size: 0.9rem;"><strong>Morning:</strong> 11:00 AM – 5:30 PM (6.5h)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(135deg, #fef3e2, #fdefd8);"></div>
+            <span style="font-size: 0.9rem;"><strong>Evening:</strong> 5:30 PM – 9:00 PM (3.5h)</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(135deg, #e3f2fd, #bbdefb);"></div>
+            <span style="font-size: 0.9rem;"><strong>Full Day:</strong> 11:00 AM – 9:00 PM (10h)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weekly Shift Selection Grid -->
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr>
+              <th style="text-align: left; padding: 0.75rem; background: linear-gradient(135deg, #f8f9fa, #e9ecef); border-bottom: 2px solid var(--line); font-weight: 600;">
+                Day
+              </th>
+              <th style="text-align: center; padding: 0.75rem; background: linear-gradient(135deg, #e0f2e9, #d3ecdf); border-bottom: 2px solid var(--line); font-weight: 600; min-width: 120px;">
+                Morning
+              </th>
+              <th style="text-align: center; padding: 0.75rem; background: linear-gradient(135deg, #fef3e2, #fdefd8); border-bottom: 2px solid var(--line); font-weight: 600; min-width: 120px;">
+                Evening
+              </th>
+              <th style="text-align: center; padding: 0.75rem; background: linear-gradient(135deg, #e3f2fd, #bbdefb); border-bottom: 2px solid var(--line); font-weight: 600; min-width: 120px;">
+                Full Day
+              </th>
+              <th style="text-align: center; padding: 0.75rem; background: linear-gradient(135deg, #f8f9fa, #e9ecef); border-bottom: 2px solid var(--line); font-weight: 600; min-width: 120px;">
+                Custom
+              </th>
+              <th style="text-align: center; padding: 0.75rem; background: linear-gradient(135deg, #f8f9fa, #e9ecef); border-bottom: 2px solid var(--line); font-weight: 600; min-width: 100px;">
+                No Shift
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <% nextWeekDays.forEach(function(d, index) { %>
+              <tr style="border-bottom: 1px solid var(--line);">
+                <td style="padding: 1rem; font-weight: 600;">
+                  <div><%= d.label %></div>
+                  <div style="font-size: 0.85rem; color: var(--muted); font-weight: 400;"><%= formatDateShort(d.date) %></div>
+                </td>
+                
+                <!-- Morning Shift -->
+                <td style="padding: 1rem; text-align: center; background: rgba(224, 242, 233, 0.2);">
+                  <label style="display: inline-flex; align-items: center; cursor: pointer;">
+                    <input type="radio" name="shift_<%= d.date %>" value="11-1730" style="width: 20px; height: 20px; cursor: pointer; accent-color: var(--green);">
+                  </label>
+                </td>
+                
+                <!-- Evening Shift -->
+                <td style="padding: 1rem; text-align: center; background: rgba(254, 243, 226, 0.2);">
+                  <label style="display: inline-flex; align-items: center; cursor: pointer;">
+                    <input type="radio" name="shift_<%= d.date %>" value="1730-2100" style="width: 20px; height: 20px; cursor: pointer; accent-color: var(--mustard);">
+                  </label>
+                </td>
+                
+                <!-- Full Day Shift -->
+                <td style="padding: 1rem; text-align: center; background: rgba(227, 242, 253, 0.2);">
+                  <label style="display: inline-flex; align-items: center; cursor: pointer;">
+                    <input type="radio" name="shift_<%= d.date %>" value="11-2100" style="width: 20px; height: 20px; cursor: pointer; accent-color: #2196F3;">
+                  </label>
+                </td>
+                
+                <!-- Custom Shift -->
+                <td style="padding: 1rem; text-align: center;">
+                  <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+                    <label style="display: inline-flex; align-items: center; cursor: pointer;">
+                      <input type="radio" name="shift_<%= d.date %>" value="custom" class="custom-radio" data-date="<%= d.date %>" style="width: 20px; height: 20px; cursor: pointer;">
+                    </label>
+                    <div class="custom-times" id="custom_<%= d.date %>" style="display: none; margin-top: 0.5rem;">
+                      <div style="display: flex; gap: 0.25rem; align-items: center;">
+                        <input type="time" name="custom_start_<%= d.date %>" style="padding: 0.25rem; border: 1px solid var(--line); border-radius: 3px; font-size: 0.8rem; width: 85px;">
+                        <span style="font-size: 0.8rem;">–</span>
+                        <input type="time" name="custom_end_<%= d.date %>" style="padding: 0.25rem; border: 1px solid var(--line); border-radius: 3px; font-size: 0.8rem; width: 85px;">
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                
+                <!-- No Shift -->
+                <td style="padding: 1rem; text-align: center;">
+                  <label style="display: inline-flex; align-items: center; cursor: pointer;">
+                    <input type="radio" name="shift_<%= d.date %>" value="none" checked style="width: 20px; height: 20px; cursor: pointer;">
+                  </label>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="margin-top: 1.5rem; padding: 1rem; background: linear-gradient(135deg, #e3f2fd, #bbdefb); border-left: 4px solid #2196F3; border-radius: 4px;">
+        <p style="margin: 0; font-size: 0.9rem; color: #1565C0;">
+          <strong>Important:</strong> Your shift requests will be reviewed by your manager. You'll be notified once approved. Submit your availability between <strong>Wednesday and Saturday</strong> for the upcoming week.
+        </p>
+      </div>
+
+      <button type="submit" class="btn" style="margin-top: 1.5rem; padding: 0.75rem 2rem; font-size: 1rem; background: linear-gradient(135deg, #28a745, #1e7e34); color: white; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        Submit Shift Availability
+      </button>
+      
+      <p style="margin-top: 0.75rem; color: var(--muted); font-size: 0.9rem;">
+        ℹ️ Select at least one shift before submitting. Choose "No shift" for days you're unavailable.
+      </p>
+    </form>
+  <% } else if (typeof nextWeekDays !== 'undefined' && nextWeekDays.length > 0 && !canSubmit) { %>
+    <div style="padding: 1.5rem; background: var(--bg-soft); border-radius: 8px; text-align: center;">
+      <p style="color: var(--muted); font-size: 1.1rem; margin: 0;">
+        <% if (hasSubmitted) { %>
+          You have already submitted your shifts for this week.<br>
+          Check back on <strong>Wednesday</strong> to book shifts for the following week.
+        <% } else { %>
+          Shift booking is not available at this time.<br>
+          <%= submissionMessage %>
+        <% } %>
+      </p>
+    </div>
+  <% } %>
+
+  <script>
+    // Form submission validation
+    document.querySelector('form').addEventListener('submit', function(e) {
+      // Count how many shifts are selected (not "none")
+      let selectedCount = 0;
+      const allInputs = document.querySelectorAll('input[type="radio"]:checked');
+      
+      allInputs.forEach(input => {
+        if (input.value !== 'none') {
+          selectedCount++;
+        }
+      });
+      
+      if (selectedCount === 0) {
+        e.preventDefault();
+        alert('⚠️ Please select at least one shift before submitting.\n\nIf you\'re unavailable for all days, you don\'t need to submit anything.');
+        return false;
+      }
+      
+      // Show confirmation
+      const confirm = window.confirm(
+        `You've selected ${selectedCount} shift${selectedCount > 1 ? 's' : ''}.\n\n` +
+        'After submitting, you cannot change your selection until next Wednesday.\n\n' +
+        'Continue with submission?'
+      );
+      
+      if (!confirm) {
+        e.preventDefault();
+        return false;
+      }
+    });
+  
+    // Show/hide custom time inputs when custom radio is selected
+    document.querySelectorAll('.custom-radio').forEach(radio => {
+      radio.addEventListener('change', function() {
+        if (this.checked) {
+          const date = this.dataset.date;
+          const customDiv = document.getElementById('custom_' + date);
+          customDiv.style.display = 'block';
+        }
+      });
+    });
+
+    // Hide custom inputs when other options are selected
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+      radio.addEventListener('change', function() {
+        if (!this.classList.contains('custom-radio')) {
+          const date = this.name.replace('shift_', '');
+          const customDiv = document.getElementById('custom_' + date);
+          if (customDiv) {
+            customDiv.style.display = 'none';
+          }
+        }
+      });
+    });
+    
+    // Highlight selected radio
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+      radio.addEventListener('change', function() {
+        // Remove highlight from all radios in this row
+        const row = this.closest('tr');
+        row.querySelectorAll('td').forEach(td => {
+          td.style.boxShadow = '';
+        });
+        
+        // Add highlight to selected cell
+        const cell = this.closest('td');
+        cell.style.boxShadow = 'inset 0 0 0 2px var(--lettuce-dark)';
+      });
+    });
+  </script>
+
+  <style>
+    input[type="radio"] {
+      transition: transform 0.15s;
+    }
+    
+    input[type="radio"]:hover {
+      transform: scale(1.15);
+    }
+    
+    td {
+      transition: box-shadow 0.2s;
+    }
+  </style>
 
 <%- include('../partials/footer') %>

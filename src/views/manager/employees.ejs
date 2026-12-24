@@ -5,46 +5,44 @@
   <% if (error) { %><div class="error"><%= error %></div><% } %>
   <div id="msg"></div>
 
-  <table>
-    <thead>
-      <tr><th>User ID</th><th>Name</th><th>Hourly Rate</th><th>Update Rate</th></tr>
-    </thead>
-    <tbody>
-      <% employees.forEach(emp => { %>
-      <tr>
-        <td><%= emp.user_id %></td>
-        <td><%= emp.first_name %> <%= emp.last_name %></td>
-        <td>$<%= parseFloat(emp.hourly_wage).toFixed(2) %></td>
-        <td>
-          <form onsubmit="updateRate(event, '<%= emp.id %>', this)" style="display:flex;gap:0.5rem;align-items:center;">
-            <input type="number" name="rate" step="0.01" min="0.01" value="<%= parseFloat(emp.hourly_wage).toFixed(2) %>" required />
-            <button type="submit">Save</button>
-          </form>
-        </td>
-      </tr>
-      <% }) %>
-    </tbody>
-  </table>
+  <h2 style="margin-top: 1.5rem;">Permanent Staff</h2>
+  <% if (permanent.length === 0) { %>
+    <div class="empty">No permanent employees at this store.</div>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr><th>User ID</th><th>Name</th><th>Hourly Rate</th></tr>
+      </thead>
+      <tbody>
+        <% permanent.forEach(emp => { %>
+        <tr>
+          <td><%= emp.user_id %></td>
+          <td><%= emp.first_name %> <%= emp.last_name %></td>
+          <td>$<%= parseFloat(emp.hourly_wage).toFixed(2) %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
 
-  <script>
-    async function updateRate(e, employeeId, form) {
-      e.preventDefault();
-      const rate = form.querySelector('input[name=rate]').value;
-      const res = await fetch('/manager/update-rate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ employeeId, newRate: parseFloat(rate) })
-      });
-      const data = await res.json();
-      const msg = document.getElementById('msg');
-      if (data.success) {
-        msg.className = 'msg';
-        msg.textContent = 'Rate updated successfully.';
-      } else {
-        msg.className = 'error';
-        msg.textContent = data.error || 'Update failed.';
-      }
-    }
-  </script>
+  <h2 style="margin-top: 2rem;">Casual Staff</h2>
+  <% if (casual.length === 0) { %>
+    <div class="empty">No casual employees at this store.</div>
+  <% } else { %>
+    <table>
+      <thead>
+        <tr><th>User ID</th><th>Name</th><th>Hourly Rate</th></tr>
+      </thead>
+      <tbody>
+        <% casual.forEach(emp => { %>
+        <tr>
+          <td><%= emp.user_id %></td>
+          <td><%= emp.first_name %> <%= emp.last_name %></td>
+          <td>$<%= parseFloat(emp.hourly_wage).toFixed(2) %></td>
+        </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  <% } %>
 
 <%- include('../partials/footer') %>
